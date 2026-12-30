@@ -101,6 +101,11 @@ describe('startAttestation result handling', () => {
   });
 
   it.each([
+    ['null encodedData', { ...successContent, encodedData: 'null' }],
+    ['numeric encodedData', { ...successContent, encodedData: '123' }],
+    ['string encodedData', { ...successContent, encodedData: '"attestation"' }],
+    ['boolean encodedData', { ...successContent, encodedData: 'true' }],
+    ['array encodedData', { ...successContent, encodedData: '[1,2]' }],
     ['malformed encodedData', { ...successContent, encodedData: 'not json' }],
     ['missing encodedData', { balanceGreaterThanBaseValue: 'true', signature: '0xsig' }],
     ['non-string encodedData', { ...successContent, encodedData: { ok: true } }],
@@ -139,6 +144,11 @@ describe('startAttestation result handling', () => {
     ['missing errlog', { retcode: '2', content: {}, details: {} }],
     ['empty errlog', { retcode: '2', content: {}, details: { errlog: {} } }],
     ['empty code', { retcode: '2', content: {}, details: { errlog: { code: '' } } }],
+    ['whitespace-only code', { retcode: '2', content: {}, details: { errlog: { code: '   ' } } }],
+    ['object code', { retcode: '2', content: {}, details: { errlog: { code: { value: '50003' } } } }],
+    ['array code', { retcode: '2', content: {}, details: { errlog: { code: ['50003'] } } }],
+    ['boolean code', { retcode: '2', content: {}, details: { errlog: { code: true } } }],
+    ['NaN code', { retcode: '2', content: {}, details: { errlog: { code: NaN } } }],
   ])('rejects 99999 on retcode 2 with %s', async (_name, result) => {
     await expect(runWithResult(result)).rejects.toMatchObject({ code: '99999' });
   });

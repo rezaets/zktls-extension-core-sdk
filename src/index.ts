@@ -362,6 +362,12 @@ class PrimusExtCoreTLS {
               throw new Error('Invalid encodedData');
             }
             attestation = JSON.parse(encodedData);
+            // Valid JSON that is not an object ('null', '123', '[...]')
+            // is not an attestation; resolving it would hand callers a
+            // null/number/array where an attestation object is expected.
+            if (!attestation || typeof attestation !== 'object' || Array.isArray(attestation)) {
+              throw new Error('Invalid encodedData');
+            }
           } catch {
             return Promise.reject(new ZkAttestationError('99999', '', res))
           }
@@ -399,9 +405,14 @@ class PrimusExtCoreTLS {
         }
       } else if (retcode === '2') {
         const rawCode = details?.errlog?.code;
-        const code = rawCode != null && String(rawCode).trim() !== ''
-          ? String(rawCode)
-          : undefined;
+        // Only a string/number can be an error code; stringifying an
+        // object/array/boolean would surface a nonsense code such as
+        // '[object Object]' or 'true' instead of falling through to 99999.
+        const code = (typeof rawCode === 'string' && rawCode.trim() !== '')
+          ? rawCode.trim()
+          : (typeof rawCode === 'number' && Number.isFinite(rawCode))
+            ? String(rawCode)
+            : undefined;
         if (code) {
           await eventReport({
             ...eventReportBaseParams,
